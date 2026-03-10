@@ -535,16 +535,27 @@ def czech_weekday(date_value):
     return names[day_index]
 
 
-def format_typst(article):
+def append_source_footer(lines, url, include_qr_code):
+    if not url:
+        return
+    lines.append("")
+    lines.append(f'_Zdroj: #link("{escape_typst_link_target(url)}")_')
+    if include_qr_code:
+        lines.append(f'#qr-code("{escape_typst_link_target(url)}", width: 2cm)')
+
+
+def format_typst(article, include_qr_code=False):
     title = article.get("title") or "Daily overview"
     date = article.get("date")
     url = article.get("url")
     items = article.get("items") or []
     lines = []
 
+    if include_qr_code:
+        lines.append('#import "@preview/cades:0.3.1": qr-code\n')
+
     lines.append(
         """
-#import "@preview/cades:0.3.1": qr-code
 #set page(
   paper: "a4",
   columns: 2,
@@ -599,9 +610,7 @@ def format_typst(article):
             if index < len(items) - 1:
                 lines.append("")
             lines.append("#separator()")
-        lines.append(f'_Zdroj: #link("{escape_typst_link_target(url)}")_')
-        lines.append(f'#qr-code("{escape_typst_link_target(url)}", width: 2cm)')
-        lines.append("")
+        append_source_footer(lines, url, include_qr_code)
         return "\n".join(lines).rstrip() + "\n"
 
     body = article.get("body", "") or ""
@@ -639,6 +648,11 @@ if __name__ == "__main__":
                 "(use with today's date)."
             ),
         )
+        parser.add_argument(
+            "--qr-code",
+            action="store_true",
+            help="Include a QR code linking to the article at the end of the output.",
+        )
         args = parser.parse_args()
         if args.date:
             try:
@@ -668,7 +682,7 @@ if __name__ == "__main__":
         date_only = extract_date_only(article.get("date")) or "unknown-date"
         output_path = f"rannich-5minut-{date_only}.typ"
         with open(output_path, "w", encoding="utf-8") as handle:
-            handle.write(format_typst(article))
+            handle.write(format_typst(article, include_qr_code=args.qr_code))
         print(f"Typst file written: {output_path}")
         subprocess.run(["typst", "compile", output_path], check=True)
         pdf_path = (
