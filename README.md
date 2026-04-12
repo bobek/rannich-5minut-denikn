@@ -9,7 +9,7 @@ Tento kód byl skoro stoprocentně vibekodován :)
 
 ## Proč?
 
-Poslední dobou mě zprávy zahlcují. DenníkN mám rád a důvěřuju mu, ale nechci
+Poslední dobou mě zprávy zahlcují. DeníkN mám rád a důvěřuju mu, ale nechci
 sledovat nekonečný proud novinek celý den. Ráno si raději vytisknu stručné
 shrnutí, v klidu ho projdu, případně si dohledám jen pár opravdu zajímavých
 věcí — a pak už zprávy na zbytek dne vypnu.
@@ -66,6 +66,23 @@ systemctl --user enable --now rannich-5minut.timer
 
 Timer spouští úlohu každý den v 07:02. Chcete‑li změnit čas, upravte
 `OnCalendar=` v `~/.config/systemd/user/rannich-5minut.timer`.
+
+## Testy
+
+Testovací sada používá `pytest` a většina testů běží **online** — skutečně
+stahuje RSS feed a články z DeníkN a kompiluje Typst do PDF. Jediné, co se
+mockuje, je příkaz `lpr` (tisk).
+
+### Požadavky pro testy
+
+- Vše z [Požadavky](#požadavky) výše
+- Přístup k internetu (DeníkN)
+
+### Spuštění
+
+```sh
+uv run --with pytest --with requests pytest tests/ -v
+```
 
 ### Volitelná konfigurace tisku
 

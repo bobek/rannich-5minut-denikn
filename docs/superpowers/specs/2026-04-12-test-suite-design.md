@@ -6,7 +6,7 @@
 ## Overview
 
 A pytest-based test suite for the rannich-5minut newsletter pipeline. The suite
-is **mostly online** — it hits the real DennikN RSS feed and website, invokes
+is **mostly online** — it hits the real DeníkN RSS feed and website, invokes
 real `typst compile`, and only mocks the `lpr` print command.
 
 ### Design Decisions
@@ -14,7 +14,7 @@ real `typst compile`, and only mocks the `lpr` print command.
 - **Framework:** pytest
 - **Test isolation:** online-first; real HTTP, real Typst compilation
 - **Print command:** `lpr` is the only mocked dependency (destructive/irreversible)
-- **Test data:** live-fetched from DennikN on every run (no fixtures/snapshots)
+- **Test data:** live-fetched from DeníkN on every run (no fixtures/snapshots)
 - **Scope:** integration and HTML extraction focus; trivial utility functions skipped
 - **Structure:** one test file per layer + shared `conftest.py`
 
@@ -113,7 +113,7 @@ uv run --with pytest pytest tests/ -v
 
 ## Failure Modes
 
-- **Network unreachable:** session fixtures skip with message "DennikN feed/site unreachable"
+- **Network unreachable:** session fixtures skip with message "DeníkN feed/site unreachable"
 - **Newsletter not yet published (early morning):** `target_date` fixture falls back to yesterday
 - **`typst` not installed:** compilation tests skip with "typst not found on PATH"
 - **Site structure changed:** extraction tests fail, signaling the parsers need updating
