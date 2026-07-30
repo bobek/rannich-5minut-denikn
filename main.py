@@ -23,6 +23,27 @@ import requests
 FEED_URL = "https://denikn.cz/newsletter/rannich-5-minut/feed/"
 POLL_INTERVAL_SECONDS = 60 * 5
 
+# HTML void elements have no end tag, so HTMLParser reports a bare <br> or
+# <img> as a start tag only. Depth-tracking parsers must not count them.
+VOID_TAGS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+)
+
 DEFAULT_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -231,7 +252,8 @@ class NewsletterMinuteExtractor(HTMLParser):
         if self.ignore_depth:
             return
         if self.capture_depth:
-            self.capture_depth += 1
+            if tag not in VOID_TAGS:
+                self.capture_depth += 1
         elif tag == "div" and self._has_target_class(attrs):
             self.capture_depth = 1
         else:
@@ -248,7 +270,9 @@ class NewsletterMinuteExtractor(HTMLParser):
             return
         if self.ignore_depth or not self.capture_depth:
             return
-        if tag in ("p", "li", "h1", "h2", "h3", "h4", "br", "ul"):
+        if tag in VOID_TAGS:
+            return
+        if tag in ("p", "li", "h1", "h2", "h3", "h4", "ul"):
             self.flush_line()
         if tag == "li":
             self.in_bullet = False
@@ -311,7 +335,8 @@ class NewsletterGroupExtractor(HTMLParser):
         if self.ignore_depth:
             return
         if self.capture_depth:
-            self.capture_depth += 1
+            if tag not in VOID_TAGS:
+                self.capture_depth += 1
             self.current.append(self.get_starttag_text())
             return
         if tag == "div" and self._has_target_class(attrs):
@@ -328,6 +353,8 @@ class NewsletterGroupExtractor(HTMLParser):
             self.ignore_depth = max(0, self.ignore_depth - 1)
             return
         if self.ignore_depth or not self.capture_depth:
+            return
+        if tag in VOID_TAGS:
             return
         self.current.append(f"</{tag}>")
         self.capture_depth = max(0, self.capture_depth - 1)

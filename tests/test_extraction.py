@@ -44,6 +44,37 @@ def test_newsletter_group_extractor_finds_groups(article_html):
     assert len(groups) >= 1
 
 
+# A captioned photo inside a minute ends with a bare <br>, which HTMLParser
+# reports as a start tag with no matching end tag. Depth tracking must not
+# treat it as an open element, or every later minute is merged into this one.
+CAPTIONED_PHOTO_HTML = """
+<div class="wp-block-dn-newsletter-r5m-group">
+  <div class="wp-block-dn-newsletter-r5m-minute">
+    <p>First minute.</p>
+    <figure><img src="a.jpg"/><figcaption>Photo credit:<br>Someone</figcaption></figure>
+  </div>
+  <div class="wp-block-dn-newsletter-r5m-minute">
+    <p>Second minute.</p>
+    <ul><li>Second bullet.</li></ul>
+  </div>
+</div>
+"""
+
+
+def test_minute_with_captioned_photo_does_not_swallow_next_minute():
+    items = extract_newsletter_minutes(CAPTIONED_PHOTO_HTML)
+    assert len(items) == 2
+    assert "Second minute." not in items[0]["text"]
+    assert "Second minute." in items[1]["text"]
+    assert items[1]["bullets"] == ["Second bullet."]
+
+
+def test_group_extractor_closes_group_containing_captioned_photo():
+    groups = extract_newsletter_groups(CAPTIONED_PHOTO_HTML)
+    assert len(groups) == 1
+    assert groups[0].rstrip().endswith("</div>")
+
+
 def test_article_text_extractor_fallback(article_html):
     extractor = ArticleTextExtractor()
     extractor.feed(article_html)
