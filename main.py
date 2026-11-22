@@ -16,12 +16,14 @@ from datetime import date as date_type
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
+from pathlib import Path
 
 import requests
 
 
 FEED_URL = "https://denikn.cz/newsletter/rannich-5-minut/feed/"
 POLL_INTERVAL_SECONDS = 60 * 5
+SEPARATORS_PATH = Path(__file__).resolve().parent / "separators.typ"
 
 # HTML void elements have no end tag, so HTMLParser reports a bare <br> or
 # <img> as a start tag only. Depth-tracking parsers must not count them.
@@ -571,7 +573,20 @@ def append_source_footer(lines, url, include_qr_code):
         lines.append(f'#qr-code("{escape_typst_link_target(url)}", width: 2cm)')
 
 
-def format_typst(article, include_qr_code=False):
+def separator_seed(date_value):
+    """Seed for the generative separators: the issue date as YYYYMMDD, or 0."""
+    date_only = extract_date_only(date_value)
+    if not date_only:
+        return 0
+    return int(date_only.replace("-", ""))
+
+
+def load_separators_source():
+    """Typst source of the separator designs, inlined so output is standalone."""
+    return SEPARATORS_PATH.read_text(encoding="utf-8")
+
+
+def format_typst(article, include_qr_code=False, plain_separators=False):
     title = article.get("title") or "Daily overview"
     date = article.get("date")
     url = article.get("url")
@@ -589,7 +604,7 @@ def format_typst(article, include_qr_code=False):
   margin: 1cm,
   footer: context [
 """
-        f"  *Ranních 5 minut -- {escape_typst_text(czech_weekday(date))} -- {escape_typst_text(date)}*"
+        f"  *Ranních 5 minut -- {escape_typst_text(czech_weekday(date) or '')} -- {escape_typst_text(date or '')}*"
         """
     #h(1fr)
     #counter(page).display(
@@ -604,21 +619,9 @@ def format_typst(article, include_qr_code=False):
   font: "Franklin Gothic FS",
   size: 10pt,
 )
-
-#let separator(
-  width: 60%,
-  stroke: 0.5pt,
-  top-gap: 0.1em,
-  bottom-gap: 0.1em,
-) = {
-  v(top-gap)
-  align(center)[
-    #line(length: width, stroke: stroke)
-  ]
-  v(bottom-gap)
-}
 """
     )
+    lines.append(load_separators_source())
 
     lines.append(f"= {escape_typst_text(title)}")
     if date:
@@ -628,6 +631,7 @@ def format_typst(article, include_qr_code=False):
     lines.append("")
 
     if items:
+        seed = separator_seed(date)
         for index, item in enumerate(items):
             heading = (item.get("text") or "").strip() or "Item"
             lines.append(f"{escape_typst_text(heading)}")
@@ -636,7 +640,10 @@ def format_typst(article, include_qr_code=False):
                 lines.append(f"- {escape_typst_text(bullet)}")
             if index < len(items) - 1:
                 lines.append("")
-            lines.append("#separator()")
+                if plain_separators:
+                    lines.append("#separator(plain: true)")
+                else:
+                    lines.append(f"#separator(seed: {seed}, index: {index})")
         append_source_footer(lines, url, include_qr_code)
         return "\n".join(lines).rstrip() + "\n"
 
@@ -676,6 +683,11 @@ if __name__ == "__main__":
             ),
         )
         parser.add_argument(
+            "--plain-separators",
+            action="store_true",
+            help="Separate items with a plain line instead of generative designs.",
+        )
+        parser.add_argument(
             "--qr-code",
             action="store_true",
             help="Include a QR code linking to the article at the end of the output.",
@@ -709,7 +721,13 @@ if __name__ == "__main__":
         date_only = extract_date_only(article.get("date")) or "unknown-date"
         output_path = f"rannich-5minut-{date_only}.typ"
         with open(output_path, "w", encoding="utf-8") as handle:
-            handle.write(format_typst(article, include_qr_code=args.qr_code))
+            handle.write(
+                format_typst(
+                    article,
+                    include_qr_code=args.qr_code,
+                    plain_separators=args.plain_separators,
+                )
+            )
         print(f"Typst file written: {output_path}")
         subprocess.run(["typst", "compile", output_path], check=True)
         pdf_path = (

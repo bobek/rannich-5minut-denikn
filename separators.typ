@@ -257,13 +257,18 @@
   calc.rem(h + index * step, n)
 }
 
+// The original divider: a plain centred hairline.
+#let sep-plain(seed) = frame(place(dy: H / 2, line(length: W, stroke: ink)))
+
+// `plain: true` draws the plain hairline instead of a generative design.
 #let separator(
   seed: 0,
   index: 0,
+  plain: false,
   top-gap: 0.1em,
   bottom-gap: 0.1em,
 ) = {
-  let draw = separator-designs.at(separator-design(seed, index))
+  let draw = if plain { sep-plain } else { separator-designs.at(separator-design(seed, index)) }
   v(top-gap)
   align(center, draw(seed * 1009 + index))
   v(bottom-gap)
