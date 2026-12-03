@@ -494,6 +494,7 @@ def escape_typst_text(text):
         "]": "\\]",
         "{": "\\{",
         "}": "\\}",
+        "@": "\\@",
     }
     for key, value in replacements.items():
         text = text.replace(key, value)

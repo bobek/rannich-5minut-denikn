@@ -122,3 +122,16 @@ def test_plain_separators_compile(typst_available, tmp_path):
     typ_file.write_text(content, encoding="utf-8")
     subprocess.run(["typst", "compile", str(typ_file)], check=True)
     assert (tmp_path / "plain.pdf").stat().st_size > 0
+
+
+def test_escape_typst_text_escapes_twitter_handle():
+    assert escape_typst_text("(@ZelenskyyUa)") == "(\\@ZelenskyyUa)"
+
+
+def test_typst_with_twitter_handle_compiles_to_pdf(article, typst_available, tmp_path):
+    article = dict(article, body="— Volodymyr Zelenskyy (@ZelenskyyUa) December 2, 2026")
+    content = format_typst(article)
+    typ_file = tmp_path / "test.typ"
+    typ_file.write_text(content, encoding="utf-8")
+    subprocess.run(["typst", "compile", str(typ_file)], check=True)
+    assert (tmp_path / "test.pdf").exists()
